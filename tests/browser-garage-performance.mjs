@@ -13,6 +13,8 @@ const base=new URL(process.argv[2] || 'http://127.0.0.1:8000/');
 const evidence=process.env.EVIDENCE_DIR;
 if(evidence)await mkdir(evidence,{recursive:true});
 const software=process.env.GARAGE_PERF_SOFTWARE==='1';
+const stockVertices=28746,stockBytes=stockVertices*11*4;
+const retainedBytes=stockBytes+6*4; // include the sky triangle
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,
   headless:software || process.env.GARAGE_HEADFUL==='0',
   args:software?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--enable-gpu','--use-angle=gl']});
@@ -173,7 +175,7 @@ try {
   assert.equal(JSON.parse(acceptedBefore).garage.bays.filter(Boolean).length,4);
   await page.waitForTimeout(1000);
   const initial=await counts();
-  assert.equal(initial.liveBuffers,42);assert.equal(initial.retainedBytes,788592);assert.equal(initial.livePrograms,2);
+  assert.equal(initial.liveBuffers,42);assert.equal(initial.retainedBytes,retainedBytes);assert.equal(initial.livePrograms,2);
   async function sampleMode(mode,frames){
     await page.evaluate(mode=>window.garagePerf.setMode(mode),mode);
     await page.waitForFunction(({mode,frames})=>window.garagePerf.measurements.filter(row=>row.mode===mode).length>=frames,{mode,frames},{timeout:30000});
@@ -225,7 +227,7 @@ try {
     }
     return {warmup:1,runs:16,samples,meshCount,vertices,bytes};
   });
-  assert.deepEqual({meshCount:geometry.meshCount,vertices:geometry.vertices,bytes:geometry.bytes},{meshCount:41,vertices:17922,bytes:788568});
+  assert.deepEqual({meshCount:geometry.meshCount,vertices:geometry.vertices,bytes:geometry.bytes},{meshCount:41,vertices:stockVertices,bytes:stockBytes});
   const memory=[];
   async function heap(label){
     await cdp.send('HeapProfiler.collectGarbage');
@@ -259,7 +261,7 @@ try {
   await clickAndDraw('garage-camera-bays');
   const restorationWallMs=Date.now()-restoreStart;
   const finalOpen=await counts();
-  assert.equal(finalOpen.retainedBytes,788592);assert.equal(finalOpen.livePrograms,2);
+  assert.equal(finalOpen.retainedBytes,retainedBytes);assert.equal(finalOpen.livePrograms,2);
   assert.equal(await page.evaluate(()=>localStorage.getItem('circuit-overdrive.garage.v1')),acceptedBefore,'all inspection/lifecycle work preserves committed ownership');
   const screenshots=[];
   if(evidence){const name='garage-native-1080p.png',path=join(evidence,name);await page.screenshot({path});screenshots.push({file:name,sha256:createHash('sha256').update(await readFile(path)).digest('hex')});}

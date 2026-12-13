@@ -23,7 +23,7 @@ const RIDGE_LIGHT = {...LIGHT, ambient:.54, skyTop:[.13,.40,.63], skyBottom:[.81
   sunDirection:[-.55,.83,-.30], fogColor:[.68,.76,.74], fogDensity:.00094};
 const SKYWAY_LIGHT={...LIGHT,ambient:.58,sunDirection:[-.65,.75,-.28],sunColor:[1,.84,.64],
   skyTop:[.22,.43,.64],skyBottom:[1,.72,.52],fogColor:[.83,.69,.61],fogDensity:.0010};
-const PAINT = {roughness:.32,metalness:.18};
+
 const shadowMaterial={color:[.025,.037,.045],pattern:'shadow',opacity:.75};
 const shadowVertices=new Float32Array([
   [-1.60,-3.02,0,0], [1.60,-3.02,1,0], [1.60,3.02,1,1],
@@ -65,8 +65,9 @@ export function createScene(canvas,course=track,pixelRatio=1,environment='day') 
     renderer.dispose();
     throw error;
   }
-  const glass={roughness:.22,metalness:.20,opacity:.79,pattern:'glass'};
-  const trim={roughness:.42,metalness:.18};
+  const graphics={roughness:.30,metalness:.16,emission:night ? .36 : .14};
+  const glass={roughness:.16,metalness:.20,opacity:.74,pattern:'glass'};
+  const trim={roughness:.37,metalness:.24,emission:night ? .13 : 0};
   const cameraRig=createChaseCamera(course);
   function drawCar(p,livery) {
     const road=course.project(p.x,p.z);
@@ -78,9 +79,9 @@ export function createScene(canvas,course=track,pixelRatio=1,environment='day') 
     const root=bodyTransform(p);
     renderer.draw(car.shell,{matrix:root,material:livery.paint});
     renderer.draw(car.detail,{matrix:root,material:trim});
-    renderer.draw(livery.graphics,{matrix:root,material:PAINT});
+    renderer.draw(livery.graphics,{matrix:root,material:graphics});
     if(car.projectors) renderer.draw(car.projectors,{matrix:root,material:{roughness:.25,emission:1.25}});
-    renderer.draw(car.lamps,{matrix:root,material:{roughness:.24,emission:(night ? .54 : .29)+1.7*(p.brake??0)}});
+    renderer.draw(car.lamps,{matrix:root,material:{roughness:.24,emission:(night ? .88 : .48)+1.7*(p.brake??0)}});
     for(const matrix of wheelTransforms(car.rig,p,root)) {
       renderer.draw(car.tyre,{matrix,material:car.tyreMaterial});
       renderer.draw(car.rim,{matrix,material:car.rimMaterial});

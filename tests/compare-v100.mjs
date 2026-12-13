@@ -19,7 +19,7 @@ const unchanged=['src/sim.js','src/contact.js','src/ai.js','src/field.js','src/n
   'src/rocket-race.js','src/rocket-contact.js','src/rocket-dynamics.js','src/championship.js','src/championship-storage.js',
   'src/championship-ui.js','src/driver-command.js','src/driver-input.js','src/gamepad.js','src/profiles.js','src/touch.js',
   'src/input.js','src/replay-v2.js','src/replay.js','src/replay-presentation.js','src/effects.js',
-  'src/scene.js','src/rocket-scene.js','tracks','vendor'];
+  'tracks','vendor'];
 const blobs={};
 for(const path of unchanged){
   const oid=git(reference,'rev-parse','HEAD:'+path);assert.equal(git(candidate,'rev-parse','HEAD:'+path),oid,path);blobs[path]=oid;
@@ -33,6 +33,18 @@ const presentationChanges={'src/main.js':{
   baseline:git(reference,'rev-parse','HEAD:src/main.js'),
   candidate:git(candidate,'rev-parse','HEAD:src/main.js')
 }};
+// Admit only the original rendering adapters or these precise car-art revisions.
+// Keep the full command, field, replay and headlight comparisons below.
+const carArt={
+  'src/scene.js':'64f28b6c1d1fdc0121bbe2e7f361b02ee3837095',
+  'src/rocket-scene.js':'959662f95d042c0dc5b2adc84d0b11682c74a6ec'
+};
+for(const [path,expected] of Object.entries(carArt)){
+  const baseline=git(reference,'rev-parse','HEAD:'+path);
+  const actual=git(candidate,'rev-parse','HEAD:'+path);
+  if(actual!==baseline)assert.equal(actual,expected,path);
+  presentationChanges[path]={baseline,candidate:actual};
+}
 const hash=s=>createHash('sha256').update(JSON.stringify(s)).digest('hex');
 async function load(dir){
   const mod=path=>import(pathToFileURL(join(dir,path+'.js')));

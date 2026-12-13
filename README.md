@@ -2,6 +2,8 @@
 
 Start sixth in the Ignition GT No. 27. Race five rivals in a standalone event or compete for the World Overdrive Championship. All six cars use the same four-wheel vehicle simulation.
 
+[Compare the updated cars on track and in the Garage](docs/car-visuals.md) · [View all six showroom models](docs/evidence/car-visuals/showroom.webp)
+
 | Course | Format | Landmarks |
 | --- | --- | --- |
 | Overdrive Speedway | Three laps of the 1.58 km circuit | Two long straights, a 17° banked turn and a reverse bend |

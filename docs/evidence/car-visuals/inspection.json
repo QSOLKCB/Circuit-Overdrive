@@ -1,0 +1,295 @@
+{
+  "scope": "Static GLB structure and budgets only",
+  "inspector": {
+    "repository": "QSOLKCB/FOUNDRY",
+    "commit": "366eeb755ec2dfcaad4fa8af287f48352a447064",
+    "path": "foundry/glb.js",
+    "sha256": "38ad1b1673a542dddfe6e574cd76a828dd410f5e33e3b80a0360ff1641165bf2"
+  },
+  "budgets": {
+    "compact": {
+      "triangles": 2000,
+      "dimension": 512,
+      "images": 2,
+      "bytes": 8388608
+    },
+    "touring": {
+      "triangles": 4000,
+      "dimension": 512,
+      "images": 2,
+      "bytes": 8388608
+    }
+  },
+  "cars": [
+    {
+      "id": "cinder-two",
+      "profile": "compact",
+      "sha256": "3aeb66f87a90022cc6d639047a2b268b7d73123d80121d565ae67616ebea95c7",
+      "triangles": 1168,
+      "vertices": 3504,
+      "bytes": 159068,
+      "issues": []
+    },
+    {
+      "id": "cinder-two-flow",
+      "profile": "compact",
+      "sha256": "102cce2ecc5e273a82efb04ff01d543b702b7c2907ad445e97705d13099b8d5f",
+      "triangles": 1248,
+      "vertices": 3744,
+      "bytes": 169628,
+      "issues": []
+    },
+    {
+      "id": "lilt",
+      "profile": "compact",
+      "sha256": "8eaf915c8e4a64455b6583b6be3fc3650852fd262aa34a82301511f49612edf2",
+      "triangles": 1132,
+      "vertices": 3396,
+      "bytes": 154364,
+      "issues": []
+    },
+    {
+      "id": "lilt-flow",
+      "profile": "compact",
+      "sha256": "7c447d64a30ad242f65668bcc6ace3f2e2a4ddf679362437f2a5ec749d952e88",
+      "triangles": 1212,
+      "vertices": 3636,
+      "bytes": 164928,
+      "issues": []
+    },
+    {
+      "id": "evening-line",
+      "profile": "compact",
+      "sha256": "aa8a5220935761d06553baa4f0373b0585daccd8d30d99c75fa6cb99831ab8bc",
+      "triangles": 1200,
+      "vertices": 3600,
+      "bytes": 163340,
+      "issues": []
+    },
+    {
+      "id": "evening-line-flow",
+      "profile": "compact",
+      "sha256": "048a480d3eb51eda1aa74df91a5be169aea9c91b3be95e5aab61c80ebd9dcdda",
+      "triangles": 1280,
+      "vertices": 3840,
+      "bytes": 173900,
+      "issues": []
+    },
+    {
+      "id": "rivet-eight",
+      "profile": "compact",
+      "sha256": "b9dab54c7405ab00f35dc57404cdb04003d2efa8c42dc83daa66d900487bac2e",
+      "triangles": 1214,
+      "vertices": 3642,
+      "bytes": 165188,
+      "issues": []
+    },
+    {
+      "id": "rivet-eight-flow",
+      "profile": "compact",
+      "sha256": "257dfd1c0b1303e5770656be0f251b0b3527e6602d851af77dbb9adc9a804b21",
+      "triangles": 1294,
+      "vertices": 3882,
+      "bytes": 175736,
+      "issues": []
+    },
+    {
+      "id": "yardhand",
+      "profile": "compact",
+      "sha256": "f141f8930094684e7943fa28abbe42e4b1eac8ed26a0831d84350ebe9b6b768a",
+      "triangles": 1296,
+      "vertices": 3888,
+      "bytes": 176012,
+      "issues": []
+    },
+    {
+      "id": "yardhand-flow",
+      "profile": "compact",
+      "sha256": "c1281e43a34b5a0f3e7f39bcc7791c21aa5504c63c8aeea2d72fb26c53bcb387",
+      "triangles": 1376,
+      "vertices": 4128,
+      "bytes": 186576,
+      "issues": []
+    },
+    {
+      "id": "glass-comet",
+      "profile": "compact",
+      "sha256": "88e3acc1beda0da94088dc7df00457d583d1edbbbceb2a4edc9091adbd2fac46",
+      "triangles": 1228,
+      "vertices": 3684,
+      "bytes": 167036,
+      "issues": []
+    },
+    {
+      "id": "glass-comet-flow",
+      "profile": "compact",
+      "sha256": "33dd668db77fc0b788ad78d96cf2654c197d50efacaba7afda13ac18fe419e81",
+      "triangles": 1308,
+      "vertices": 3924,
+      "bytes": 177600,
+      "issues": []
+    },
+    {
+      "id": "rocket-14",
+      "profile": "compact",
+      "sha256": "6aae66cb61fc079f4c31ea2e27b76f3d174bb32fce97591c283bb0a7e3fc1ce5",
+      "triangles": 1832,
+      "vertices": 5496,
+      "bytes": 153592,
+      "issues": []
+    },
+    {
+      "id": "rocket-83",
+      "profile": "compact",
+      "sha256": "2fe5ec379f90dc02b5f9ffa3d336655cf93def0da253aaf9ab87afbffc6fa5c3",
+      "triangles": 1874,
+      "vertices": 5622,
+      "bytes": 159136,
+      "issues": []
+    },
+    {
+      "id": "rocket-46",
+      "profile": "compact",
+      "sha256": "5e1be9416bfe71c4b8168b47e88abfa884000af9024a4e4f77181cb6cdcae5d0",
+      "triangles": 1856,
+      "vertices": 5568,
+      "bytes": 156760,
+      "issues": []
+    },
+    {
+      "id": "rocket-59",
+      "profile": "compact",
+      "sha256": "fe080bf746fe9965fc3530fa9fd18485fd90ae346b6231e8dfd038fca1f28743",
+      "triangles": 1868,
+      "vertices": 5604,
+      "bytes": 158344,
+      "issues": []
+    },
+    {
+      "id": "rocket-32",
+      "profile": "compact",
+      "sha256": "776505ba5d8ce6fc8f8ebf2ab661a743e6148164d1215fb512a7bb3edf95607b",
+      "triangles": 1862,
+      "vertices": 5586,
+      "bytes": 157552,
+      "issues": []
+    },
+    {
+      "id": "rocket-27",
+      "profile": "compact",
+      "sha256": "0ae069ff59c4dd9be8e73814afc8311317698623b0a3e9b9407ce984a19c96d0",
+      "triangles": 1838,
+      "vertices": 5514,
+      "bytes": 154384,
+      "issues": []
+    },
+    {
+      "id": "touring-14-day",
+      "profile": "touring",
+      "sha256": "6eab4c5dbc3a721c8153f5dc681549dc502efbc4e1ff0c9e51d1386c75d85c18",
+      "triangles": 3662,
+      "vertices": 10986,
+      "bytes": 324100,
+      "issues": []
+    },
+    {
+      "id": "touring-83-day",
+      "profile": "touring",
+      "sha256": "6237215a46429a8bdce400045c968ed957d8ea91c32e04c9f5767db153a8db44",
+      "triangles": 3710,
+      "vertices": 11130,
+      "bytes": 330416,
+      "issues": []
+    },
+    {
+      "id": "touring-46-day",
+      "profile": "touring",
+      "sha256": "48ea3de0bc9e5250fbdeedb2ac06be90618492ffb28b31755deb3841feaef1ff",
+      "triangles": 3694,
+      "vertices": 11082,
+      "bytes": 328324,
+      "issues": []
+    },
+    {
+      "id": "touring-59-day",
+      "profile": "touring",
+      "sha256": "a56c91c0de560c2c6f2ced82b9a70e2ac11563685055ab55133472e067d8a6c0",
+      "triangles": 3702,
+      "vertices": 11106,
+      "bytes": 329376,
+      "issues": []
+    },
+    {
+      "id": "touring-32-day",
+      "profile": "touring",
+      "sha256": "14b1f229b4b622f63e087dd73c2b3de08c8360606e9ad0e88dd7b98051efe290",
+      "triangles": 3694,
+      "vertices": 11082,
+      "bytes": 328324,
+      "issues": []
+    },
+    {
+      "id": "touring-27-day",
+      "profile": "touring",
+      "sha256": "7439abc292edc18c87a0fec8a3419f98e84dfb8d2e757c006ea146ba13dced89",
+      "triangles": 3670,
+      "vertices": 11010,
+      "bytes": 325140,
+      "issues": []
+    },
+    {
+      "id": "touring-14-night",
+      "profile": "touring",
+      "sha256": "baeee16f58ce83f29961ec793848f2a1413945eff5a90ca4af3e9799a7ba5bc9",
+      "triangles": 3662,
+      "vertices": 10986,
+      "bytes": 324896,
+      "issues": []
+    },
+    {
+      "id": "touring-83-night",
+      "profile": "touring",
+      "sha256": "b916827f926ad0f605606fc10cfc518414860f3ba4f5b2cbac008bf30e03d794",
+      "triangles": 3710,
+      "vertices": 11130,
+      "bytes": 331216,
+      "issues": []
+    },
+    {
+      "id": "touring-46-night",
+      "profile": "touring",
+      "sha256": "edf399a0c0add89c34b333e46db186596a0da23c5bdc48e92e439942d86c4c0e",
+      "triangles": 3694,
+      "vertices": 11082,
+      "bytes": 329120,
+      "issues": []
+    },
+    {
+      "id": "touring-59-night",
+      "profile": "touring",
+      "sha256": "ad5c24e1985ce69c1738c69b1f087ce2342bf462ae214da0d2a1ba0974315485",
+      "triangles": 3702,
+      "vertices": 11106,
+      "bytes": 330176,
+      "issues": []
+    },
+    {
+      "id": "touring-32-night",
+      "profile": "touring",
+      "sha256": "69fa17d006e9d8a23ceb61b195fa47d332655b03df7e21b1c8cb610e23dd2e46",
+      "triangles": 3694,
+      "vertices": 11082,
+      "bytes": 329120,
+      "issues": []
+    },
+    {
+      "id": "touring-27-night",
+      "profile": "touring",
+      "sha256": "93ddf16d68ef6870f445f684cbf5d7aae5f3336946a53c2984578a9e13febf4f",
+      "triangles": 3670,
+      "vertices": 11010,
+      "bytes": 325940,
+      "issues": []
+    }
+  ]
+}

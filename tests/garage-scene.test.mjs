@@ -138,7 +138,9 @@ test('all catalogue switches and camera views retain bounded resources and never
   const gl=recordingCanvas(),scene=createGarageScene(gl.canvas),garage=fullGarage(),before=JSON.stringify(garage);
   const initial=scene.stats();
   assert.equal(initial.meshes,41);
-  assert(initial.vertices<20000 && initial.vertices<LIT_PROFILES.low.maxVertices);
+  assert.equal(initial.vertices,28746);
+  assert.equal(initial.bytes,1264824);
+  assert(initial.vertices<30000 && initial.vertices<LIT_PROFILES.low.maxVertices);
   assert(initial.meshes<LIT_PROFILES.low.maxMeshes);
   assert.equal(gl.buffers.size,42,'one sky buffer belongs to the renderer');
   const allocations=gl.allocations,uploads=gl.uploads;
