@@ -13,13 +13,15 @@ export function lookAt(eye,target,roll=0) {
 
 export function showroom(p,aspect,course) {
   const narrow=aspect<1.08;
-  const offset=narrow ? 1.28/Math.max(.4,aspect) : 1;
+  // Leave the left half for course controls. Keep the car inside its half
+  // on squarer landscapes without changing either driving camera.
+  const offset=narrow ? 1.28/Math.max(.4,aspect) : Math.max(1.24,2.55/aspect);
   const f=course.project(p.x,p.z);
-  const eye=[p.x+(-3.7*f.rx+4.25*f.tx)*offset,p.groundY+1.5*offset,
-    p.z+(-3.7*f.rz+4.25*f.tz)*offset];
+  const eye=[p.x+(-3.35*f.rx+4.68*f.tx)*offset,p.groundY+1.82*offset,
+    p.z+(-3.35*f.rz+4.68*f.tz)*offset];
   const distance=Math.hypot(eye[0]-p.x,eye[2]-p.z);
   const fov=narrow ? .80 : .68;
-  const shift=narrow ? 0 : Math.min(3.75,.40*aspect*distance*Math.tan(fov/2));
+  const shift=narrow ? 0 : Math.min(4.50,.515*aspect*distance*Math.tan(fov/2));
   const target=[p.x+(p.z-eye[2])*shift/distance,p.groundY+(narrow ? -.42 : .96),
     p.z-(p.x-eye[0])*shift/distance];
   return {eye,target,fov,roll:0};

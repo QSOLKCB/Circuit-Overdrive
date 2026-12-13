@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GARAGE_CATALOG} from '../src/garage-catalog.js';
+import {vehicleParts} from '../src/vehicle-parts.js';
 import {garageVehicleGeometry} from '../src/garage-geometry.js';
 import {provingVehicleGeometry} from '../src/proving-ground-scene.js';
 
@@ -27,4 +28,13 @@ test('accepted flow-exhaust appearance adds original bounded tail pieces without
     assert(flowZ-stockZ<.20);
   }
   assert.throws(()=>garageVehicleGeometry('cinder-two','factory',{tyres:'invented',exhaust:'stock'}),/Unknown/);
+});
+
+test('every fitted combination stays within the car budget with finite renderable batches',()=>{
+  for(const {modelId} of GARAGE_CATALOG)for(const {id:paint} of vehicleParts('paint'))
+    for(const {id:tyres} of vehicleParts('tyres'))for(const {id:exhaust} of vehicleParts('exhaust')){
+      const batches=Object.values(garageVehicleGeometry(modelId,paint,{tyres,exhaust}));
+      assert(batches.every(v=>v.length>0&&v.length%33===0&&v.every(Number.isFinite)));
+      assert(batches.reduce((total,v)=>total+v.length/33,0)<=1400,modelId+' fitted triangles');
+    }
 });
