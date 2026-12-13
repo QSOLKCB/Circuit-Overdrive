@@ -5,6 +5,8 @@ import {drawImpactBody,impactBody} from './crash-scene.js';
 import {box,lettering,quad,triangle} from './geometry.js';
 import {carRecipe,rideHeight} from './sim.js';
 import {bodyTransform,touringMeshes,wheelTransforms} from './touring-car.js';
+import {PLAYER_ID} from './field.js';
+import {vehiclePaint} from './vehicle-parts.js';
 
 const at=(x,y,z)=>[x,y,-z];
 const up=[0,1,0], chalk=[.84,.87,.79], charcoal=[.09,.11,.12];
@@ -228,7 +230,7 @@ function followView(arena,pose,spectating) {
   return {eye,target};
 }
 
-export function createDerbyArenaScene(canvas,arena,pixelRatio=1,{damagePanels=false}={}) {
+export function createDerbyArenaScene(canvas,arena,pixelRatio=1,{damagePanels=false,entry=null}={}) {
   const renderer=new LitRenderer(canvas,{profile:'high',pixelRatio});
   try {
     const geometry=buildDerbyArenaGeometry(arena);
@@ -237,6 +239,11 @@ export function createDerbyArenaScene(canvas,arena,pixelRatio=1,{damagePanels=fa
     const fixtures=geometry.fixtures.map(f=>({mesh:renderer.mesh(f.vertices),material:f.material==='steel'
       ? {roughness:.42,metalness:.45} : {roughness:.94,metalness:.05}}));
     const raw=damagePanels?touringMeshes({mesh:vertices=>vertices}):null;
+    // Fit the Garage finish before baking the deformable shell's paint.
+    if(raw&&entry) {
+      const {body}=vehiclePaint(entry.build.parts.paint,entry.modelId);
+      raw.liveries[PLAYER_ID].paint.color=[1,3,5].map(i=>parseInt(body.slice(i,i+2),16)/255);
+    }
     const car=raw?{...raw,tyre:renderer.mesh(raw.tyre),rim:renderer.mesh(raw.rim),glass:renderer.mesh(raw.glass)}
       : touringMeshes(renderer);
     const bodies=raw?raw.liveries.map(livery=>impactBody(renderer,raw,livery,car.glass)):null;

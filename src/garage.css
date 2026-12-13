@@ -86,3 +86,8 @@ body[data-phase=garage] #foot-keys { display:none; }
   #garage button { min-height:44px; }
   #garage .garage-show-preview { display:inline-block; }
 }
+
+#enter-underground {color:var(--gold);border-color:#bf9741;margin-top:6px;align-items:center;gap:10px}
+#enter-underground span {color:var(--ink);background:var(--gold);font-size:10px;padding:3px 5px;text-transform:uppercase}
+#enter-underground:hover,#garage-underground:hover {background:#35403c}
+#garage-underground {margin:8px 0 0 8px;color:var(--gold);padding:12px 10px}

@@ -4,12 +4,16 @@ import { createHeadlightPass, selectHeadlights } from './headlights.js';
 import { LitRenderer } from '../vendor/vanillajs/modules/render-lit/index.js';
 import { nightFrame, courseEnvironment } from './environment.js';
 import { buildNightWorld, nightStars } from './night-fixtures.js';
-import { cross, normalize } from '../vendor/vanillajs/modules/math/index.js';
+import { cross, normalize, multiplyMatrices } from '../vendor/vanillajs/modules/math/index.js';
 import { ridgeBatches } from './ridge-scene.js';
 import { skywayBatches } from './skyway-scene.js';
 import { speedwayBatches } from './speedway.js';
 import { bodyTransform, wheelTransforms, touringMeshes } from './touring-car.js';
 import { track } from './track.js';
+import { carRecipe, rideHeight } from './sim.js';
+import { streetCar } from './street-car.js';
+import { compileVehicleBuild, stockVehicleBuild } from './vehicle-builds.js';
+import { provingVehicleGeometry } from './proving-ground-scene.js';
 import { PLAYER_ID } from './field.js';
 import { createDrivingEffects } from './effects.js';
 import { createChaseCamera, lookAt, showroom } from './camera.js';
@@ -45,18 +49,73 @@ function visible(bounds,eye,forward,horizontalSlope,far) {
   return lateral <= depth*horizontalSlope+bounds.r*Math.hypot(1,horizontalSlope);
 }
 
-export function createScene(canvas,course=track,pixelRatio=1,environment='day') {
+// Static uploads only. Fit the stock body and its arch centres to the common
+// contact footprint. Keep the wheels round and align each to its own strut.
+export function createStreetDraw(renderer, entry, night) {
+  const {vehicle,build,scaleX,scaleZ} = streetCar(entry,carRecipe);
+  const {wheel,suspension} = vehicle.recipe;
+  const {paint,tyres,exhaust} = build.parts;
+  const geometry = provingVehicleGeometry(entry.modelId,paint,{tyres,exhaust});
+  const {recipe:stock} = compileVehicleBuild(entry.modelId,stockVehicleBuild(entry.modelId));
+  const reference = .03 + stock.wheel.radius + stock.suspension.restLength
+    - stock.mass * 9.81 / (4 * stock.suspension.spring);
+  for (const vertices of Object.values(geometry.body)) {
+    for (let i=0;i<vertices.length;i+=11) {
+      vertices[i] *= scaleX;
+      vertices[i+1] += rideHeight - reference;
+      vertices[i+2] *= scaleZ;
+      const nx=vertices[i+3]/scaleX, ny=vertices[i+4], nz=vertices[i+5]/scaleZ;
+      const length=Math.hypot(nx,ny,nz);
+      vertices[i+3]=nx/length;
+      vertices[i+4]=ny/length;
+      vertices[i+5]=nz/length;
+    }
+  }
+  // Split the original lamp batch so brake input brightens only the tail.
+  const {lamps} = geometry.body, front=[], rear=[];
+  for(let i=0;i<lamps.length;i+=33) {
+    (lamps[i+2]<0 ? front : rear).push(...lamps.subarray(i,i+33));
+  }
+  const body=['shell','trim','glass'].map(name=>({name,mesh:renderer.mesh(geometry.body[name])}));
+  const headlights=renderer.mesh(new Float32Array(front)), brakes=renderer.mesh(new Float32Array(rear));
+  const wheels=geometry.wheels.map(({tyres,rims})=>({tyres:renderer.mesh(tyres),rims:renderer.mesh(rims)}));
+  const materials={
+    shell:{roughness:.19,metalness:.36,emission:night ? .26:0},
+    trim:{roughness:.37,metalness:.24,emission:night ? .13:0},
+    glass:{roughness:.12,metalness:.44}, tyres:{roughness:.95},
+    rims:{roughness:.21,metalness:.65,emission:night ? .12:0},
+    front:{roughness:.25,emission:night?1.25:.40}
+  };
+  return function draw(p,root) {
+    for(const {name,mesh} of body) renderer.draw(mesh,{matrix:root,material:materials[name]});
+    renderer.draw(headlights,{matrix:root,material:materials.front});
+    renderer.draw(brakes,{matrix:root,material:{emission:(night ? .88:.48)+1.7*(p.brake??0)}});
+    const c=Math.cos(p.wheelSpin),s=Math.sin(p.wheelSpin);
+    for(let i=0;i<4;i++) {
+      // Yaw the front hubs by -steering before rolling about local +X.
+      const angle=i<2?-p.steering:0, u=Math.cos(angle), v=Math.sin(angle);
+      const x=(i%2?1:-1)*wheel.track/2, z=(i<2?-1:1)*wheel.wheelbase/2;
+      const matrix=multiplyMatrices(root,[u,0,-v,0, v*s,c,u*s,0, v*c,-s,u*c,0, x,rideHeight,z,1]);
+      matrix[13] -= suspension.restLength - p.compression[i];
+      renderer.draw(wheels[i].tyres,{matrix,material:materials.tyres});
+      renderer.draw(wheels[i].rims,{matrix,material:materials.rims});
+    }
+  };
+}
+
+export function createScene(canvas,course=track,pixelRatio=1,environment='day',entry=null) {
   if(course.discipline==='rocket') return createRocketScene(canvas,course,pixelRatio);
   const night=courseEnvironment(course,environment)==='night';
   const skyway=course.id==='skyway';
   const light=skyway ? SKYWAY_LIGHT : night ? nightFrame(course) : course.closed ? LIGHT : RIDGE_LIGHT;
   const renderer=new LitRenderer(canvas,{profile:'high',pixelRatio});
-  let world,car,shadow,effects,headlights,stars;
+  let world,car,shadow,effects,headlights,stars,drawStreet;
   try {
     const base=skyway ? skywayBatches() : course.closed ? speedwayBatches() : ridgeBatches(course);
     const batches=night ? buildNightWorld(course,base) : base;
     world=batches.map(({vertices,material,bounds})=>({mesh:renderer.mesh(vertices),material,bounds}));
     car=touringMeshes(renderer,night);
+    if(entry) drawStreet=createStreetDraw(renderer,entry,night);
     if(night) stars=renderer.mesh(nightStars(course));
     effects=createDrivingEffects(renderer);
     shadow=renderer.mesh(shadowVertices);
@@ -77,6 +136,7 @@ export function createScene(canvas,course=track,pixelRatio=1,environment='day') 
     renderer.draw(shadow,{matrix:shadowMatrix,material:shadowMaterial});
 
     const root=bodyTransform(p);
+    if(drawStreet && p.id===PLAYER_ID) return drawStreet(p,root);
     renderer.draw(car.shell,{matrix:root,material:livery.paint});
     renderer.draw(car.detail,{matrix:root,material:trim});
     renderer.draw(livery.graphics,{matrix:root,material:graphics});
@@ -131,7 +191,7 @@ export function createScene(canvas,course=track,pixelRatio=1,environment='day') 
         const depth=dx*(view.target[0]-view.eye[0])+dy*(view.target[1]-view.eye[1])+dz*(view.target[2]-view.eye[2]);
         if (depth < -60) continue;
         const matrix = drawCar(pose, car.liveries[pose.id]);
-        glassDraws.push({matrix,depth});
+        if(matrix) glassDraws.push({matrix,depth});
       }
       glassDraws.sort((a,b) => b.depth-a.depth);
       for (const {matrix} of glassDraws) renderer.draw(car.glass,{matrix,material:glass});

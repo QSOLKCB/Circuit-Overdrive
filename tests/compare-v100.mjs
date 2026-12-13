@@ -15,7 +15,7 @@ const sha=git(reference,'rev-parse','HEAD');
 assert.notEqual(reference,candidate);assert(releases.includes(sha),'Use an exact published reference');
 const head=git(candidate,'rev-parse','HEAD');
 for(const dir of [reference,candidate])assert.equal(git(dir,'status','--porcelain','--','src','vendor','tracks','tests/driver.mjs','tests/orbital-driver.mjs','tests/skyway-driver.mjs'),'');
-const unchanged=['src/sim.js','src/contact.js','src/ai.js','src/field.js','src/nitro-race.js','src/nitro-physics.js',
+const unchanged=['src/contact.js','src/ai.js','src/field.js','src/nitro-race.js','src/nitro-physics.js',
   'src/rocket-race.js','src/rocket-contact.js','src/rocket-dynamics.js','src/championship.js','src/championship-storage.js',
   'src/championship-ui.js','src/driver-command.js','src/driver-input.js','src/gamepad.js','src/profiles.js','src/touch.js',
   'src/input.js','src/replay-v2.js','src/replay.js','src/replay-presentation.js','src/effects.js',
@@ -24,6 +24,17 @@ const blobs={};
 for(const path of unchanged){
   const oid=git(reference,'rev-parse','HEAD:'+path);assert.equal(git(candidate,'rev-parse','HEAD:'+path),oid,path);blobs[path]=oid;
 }
+// CO-015 adds an explicit third argument to createRace. Legacy events always
+// omit it. Pin the reference, the new dispatcher and its adapter independently.
+// replay-theatre.test.mjs also reconstructs and hashes the original sim.js.
+const simulationChanges={
+  baseline:git(reference,'rev-parse','HEAD:src/sim.js'),
+  candidate:git(candidate,'rev-parse','HEAD:src/sim.js')
+};
+assert.equal(simulationChanges.baseline,'1e2eae60dc7f0ee157cd8a6c006f10b5f67091ae','published sim.js');
+assert.equal(simulationChanges.candidate,'2227b06374a982a3fa812c3ed215cb6277e50c35','Underground sim.js');
+blobs['src/street-car.js']=git(candidate,'rev-parse','HEAD:src/street-car.js');
+assert.equal(blobs['src/street-car.js'],'387f3ed07ee3f899a18137459a369be84d165c5f','street-car.js');
 // CO-013D adds garage menu routing to main.js. It is a reviewed presentation
 // change, covered by the actual packaged gameplay/input browser suites. Keep
 // every simulation, command, replay and championship module above byte-checked,
@@ -36,7 +47,7 @@ const presentationChanges={'src/main.js':{
 // Admit only the original rendering adapters or these precise car-art revisions.
 // Keep the full command, field, replay and headlight comparisons below.
 const carArt={
-  'src/scene.js':'64f28b6c1d1fdc0121bbe2e7f361b02ee3837095',
+  'src/scene.js':'bd13d96676f9d803e43d19677f7c3705b1fc64aa',
   'src/rocket-scene.js':'959662f95d042c0dc5b2adc84d0b11682c74a6ec'
 };
 for(const [path,expected] of Object.entries(carArt)){
@@ -87,4 +98,4 @@ for(const [name,light] of [['speedway','day'],['speedway','night'],['ridge','day
   results.push({name,light,ticks,nightSamples,recovered,contactTicks,version:ta.version,runsSha256:hash(ta.runs),
     fieldSha256:hash(a.race.entrants),order:a.race.order.map(e=>e.id),finish:a.race.player.finishTicks});
 }
-console.log(JSON.stringify({baseline:sha,candidate:head,node:process.version,platform:process.platform,blobs,presentationChanges,results},null,2));
+console.log(JSON.stringify({baseline:sha,candidate:head,node:process.version,platform:process.platform,blobs,simulationChanges,presentationChanges,results},null,2));

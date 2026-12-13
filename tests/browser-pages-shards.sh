@@ -74,6 +74,8 @@ garage|tests/browser-garage.mjs $url
 proving-ground|tests/browser-proving-ground.mjs $url
 machine-shop|tests/browser-machine-shop.mjs $url
 machine-certification|tests/browser-machine-certification.mjs $url
+underground-race|tests/browser-underground-race.mjs $url
+underground-derby|tests/browser-underground-derby.mjs $url
 EOF
 diff -u "$test_dir/expected" "$test_dir/serial.calls"
 # Every shard starts by validating its own HTTP endpoint. Assert suite membership
@@ -92,10 +94,10 @@ check_lane() {
 check_lane championship championship
 check_lane speedway speedway night-speedway
 check_lane ridge ridge night-ridge
-check_lane controllers gamepad profiles lab crash
+check_lane controllers gamepad profiles lab crash underground-race
 check_lane theatre theatre rocket
 check_lane lifecycle smoke ridge-smoke night-smoke touch derby garage proving-ground machine-shop machine-certification
-check_lane effects night-contact headlights nitro
+check_lane effects night-contact headlights nitro underground-derby
 diff -u <(tail -n +2 "$test_dir/serial.calls" | sort) \
   <(for shard in "${shards[@]}"; do tail -n +2 "$test_dir/$shard.calls"; done | sort)
 inventory() { (cd "$test_dir/$1" && find . -type f | sort); }

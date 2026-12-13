@@ -507,15 +507,20 @@ try{
   await waitPadPoll();
   const padButton=async(button,value)=>{await pad.evaluate(([button,value])=>{window.garagePad.buttons[button]={value,pressed:value>0};},[button,value]);await waitPadPoll();};
   await el(pad,'enter-garage').focus();await padButton(0,1);await pad.waitForSelector('body[data-phase="garage"]');
-  await el(pad,'garage-new').focus();await pad.waitForTimeout(150);assert(!(await el(pad,'garage-confirmation').isVisible()),'held controller confirm cannot cross the menu boundary');
+  await el(pad,'garage-new').focus();await waitPadPoll();assert(!(await el(pad,'garage-confirmation').isVisible()),'held controller confirm cannot cross the menu boundary');
   await padButton(0,0);await padButton(0,1);await el(pad,'garage-confirmation').waitFor({state:'visible'});
-  await el(pad,'garage-confirm').focus();await pad.waitForTimeout(150);assert.equal(await saved(pad),null,'held controller confirmation cannot fund garage');
+  await el(pad,'garage-confirm').focus();await waitPadPoll();assert.equal(await saved(pad),null,'held controller confirmation cannot fund garage');
   await padButton(0,0);await padButton(0,1);await waitStatus(pad,'SAVED');await padButton(0,0);
   assert.equal((await saved(pad)).credits,2400);
   await prepare(pad,'garage-buy');const beforeDisconnect=await raw(pad);
-  await pad.evaluate(()=>{window.garageReports[0]=null;});await pad.waitForTimeout(150);
+  // A fixed delay can reconnect before the first sample on software WebGL.
+  // The controller drops ownership on the first null report and stops polling.
+  const lastRead=await pad.evaluate(()=>{window.garageReports[0]=null;return window.garagePadReads;});
+  await pad.waitForFunction(n=>window.garagePadReads>n,lastRead);
   await pad.evaluate(()=>{window.garagePad.buttons[0]={value:1,pressed:true};window.garageReports[0]=window.garagePad;});
-  await el(pad,'garage-confirm').focus();await pad.waitForTimeout(150);await expectUnchanged(pad,beforeDisconnect,'reconnected held controller cannot regain ownership or buy');
+  await el(pad,'garage-confirm').focus();
+  await pad.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await expectUnchanged(pad,beforeDisconnect,'reconnected held controller cannot regain ownership or buy');
   await padContext.close();scenarios.push('synthetic standard gamepad with real menu polling: held confirmation, neutral rearming and disconnect protection');
 
   for(const [width,height] of [[1920,1080],[1440,900],[720,900],[390,844]]){

@@ -55,17 +55,40 @@ test('source-compatibility pins match the immutable published v0.6.0 through v0.
     'vendor/vanillajs/provenance.json':'42c170df0b42d5c752a0dca47c6746b6bbd5cc7f'
   };
   for(const [path,sha] of Object.entries(pinned)){
-    // The sole addition to the original simulation is an ESM export list for
-    // existing primitives. Verify every byte of the historical implementation.
+    // Nitro added a trailing ESM export list for these shared primitives.
     const trailer='\n// Nitro uses the same swept gates, recovery slots, steering map and chassis rails.\n'+
       'export {contactRail, controls, loadSuspension, resetCar, score, snapshot};\n';
     let current;
     if (path === 'src/sim.js') {
       const source=readFileSync(new URL('../src/sim.js',import.meta.url),'utf8');
+      // Verify both the entire live dispatcher and its historical projection.
+      // Only remove Underground opt-ins. Both pre- and post-Nitro blob hashes
+      // below must still match the original release bytes exactly.
       assert.equal(execFileSync('git',['hash-object',path],{cwd:root,encoding:'utf8'}).trim(),
-        '1e2eae60dc7f0ee157cd8a6c006f10b5f67091ae','complete v0.9.0 simulation');
-      assert(source.endsWith(trailer));
-      current=execFileSync('git',['hash-object','--stdin'],{cwd:root,encoding:'utf8',input:source.slice(0,-trailer.length)}).trim();
+        '2227b06374a982a3fa812c3ed215cb6277e50c35','reviewed Underground dispatch');
+      const original=source
+        .replace("import { streetCar } from './street-car.js';\n",'')
+        .replace(/  const machine = id === PLAYER_ID[^\n]*\n/,'')
+        .replace(/  if \(machine\) Object.defineProperty[\s\S]*?(?=  return entrant;)/,'')
+        .replace(/  const street = entry === null[^\n]*\n/,'')
+        .replace(/  if \(street\) Object.defineProperty[^\n]*\n/,'')
+        .replace(/  if \(entrant.streetPace\)[^\n]*\n/,'')
+        .replaceAll(', street)',')').replace(', entry = null)',')').replace(', race.entry)',')')
+        .replaceAll(', machine)',')').replaceAll(', entrant.machine)',')')
+        .replaceAll('(machine?.vehicle ?? car)','car')
+        .replace('(entrant.machine?.vehicle ?? car)','car')
+        .replace('(machine?.rideHeight ?? rideHeight)','rideHeight')
+        .replace('(machine?.compression ?? staticCompression)','staticCompression')
+        .replace('(entrant.machine?.rideHeight ?? rideHeight)','rideHeight')
+        .replace(', recipe = touring)',')')
+        .replace('recipe.wheel.wheelbase','touring.wheel.wheelbase')
+        .replaceAll('recipe.steering.','touring.steering.')
+        .replace('    const solver = entrant.machine?.vehicle ?? car;\n','')
+        .replace('solver.step(state, controls(state, intent, solver.recipe)','car.step(state, controls(state, intent)');
+      const blob=input=>execFileSync('git',['hash-object','--stdin'],{cwd:root,encoding:'utf8',input}).trim();
+      assert.equal(blob(original),'1e2eae60dc7f0ee157cd8a6c006f10b5f67091ae','complete v0.9.0 simulation');
+      assert(original.endsWith(trailer));
+      current=blob(original.slice(0,-trailer.length));
     } else if(path==='src/nitro-race.js') {
       // Pin the entire shared integrator first. Remove only the reviewed rules
       // selection and restore its original fixed asphalt predicate below.

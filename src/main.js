@@ -4,6 +4,8 @@ import {TouringAudio, DEFAULT_VOLUMES} from './audio.js';
 import {attachDriverInput} from './driver-input.js';
 import {championshipUI} from './championship-ui.js';
 import {createGarageExperience} from './garage-experience.js';
+import {garageModel} from './garage-catalog.js';
+import {openUnderground} from './underground-entry.js';
 import {createRecording} from './replay.js';
 import {controllerMenu, menuAction} from './controller-menu.js';
 import {track} from './track.js';
@@ -33,13 +35,22 @@ function standaloneRace(course) {
   if (course===orbital) return createRocketRace();
   return course===skyway ? createNitroRace(undefined,course) : createRace(undefined,course);
 }
-let race = createRace();
+// A paid grid belongs to one event for the lifetime of this page. Returning
+// to the board ends the attempt instead of reusing it in the practice menu.
+const underground = openUnderground('race');
+const rival = FIELD[underground?.event.rivalId];
+function streetRace() {
+  const {event,car} = underground;
+  return createRace(event.seed,event.course === 'ridge' ? ridge : track,car);
+}
+let race = underground ? streetRace() : createRace();
 let standaloneCourse = race.course;
 let standaloneEnvironment = 'day';
-let environment = 'day';
+let environment = underground?.event.environment ?? 'day';
+let settlement = '', settling = false;
 let recording;
 let drawMap = createMap($('map'), race.course);
-let scene, error = '', grid = false, camera = 'chase', sound = true;
+let scene, error = '', grid = !!underground, camera = 'chase', sound = true;
 let lastTime = null, lastPanel = '', soundGeneration = 0;
 const phase = () => garage.visible ? 'garage' : error ? 'error' : championship.visible ? 'championship' : grid ? 'grid' : race.phase;
 const driving = () => ['countdown','racing'].includes(phase());
@@ -144,12 +155,18 @@ function installRace(next, nextEnvironment = environment) {
   displayCourse(race.course);
 }
 function enterGrid(round = false) {
+  if (underground && phase() !== 'paused') return;
   if (error || (input.source === 'gamepad' && input.pads.index === null)) { if (!error) controller.open(); return; }
   if (!round && !['menu','paused','finished'].includes(phase())) return;
   stopAudio();
   resetClock();
   if (championship.active) championship.abandon(race);
-  installRace(round ? championship.takeGrid() : standaloneRace(race.course), round ? 'day' : environment);
+  if (underground) {
+    underground.abandon();
+    installRace(streetRace());
+  } else {
+    installRace(round ? championship.takeGrid() : standaloneRace(race.course), round ? 'day' : environment);
+  }
   grid = true;
   canvas.focus({preventScroll:true});
   updatePanel();
@@ -157,6 +174,9 @@ function enterGrid(round = false) {
 function pause() {
   if (championship.celebrating) { stopAudio(); return; }
   if (grid) {
+    // Focus changes, settings and device selection must leave this grid armed
+    // only for a fresh input. An explicit button handles cancellation.
+    if (underground) { resetClock(); return; }
     grid = false;
     if (championship.active) {
       championship.abandon(race);
@@ -204,6 +224,20 @@ function updatePanel(screenChanged = false) {
   set('panel-title', titles[mode] || '');
   set('panel-course',championship.active ? championship.roundName : eventTitle(race.course,environment));
   set('courses',championship.active ? 'Leave event' : 'Course select');
+  if (underground) {
+    const car = garageModel(underground.car.modelId).displayName;
+    const target = rival ? 'Finish ahead of #' + rival.number + ' ' + rival.name + '. ' : '';
+    set('panel-course',underground.event.name + ' · ' + eventTitle(race.course,environment));
+    set('courses',mode === 'paused' ? 'Abandon run' : 'Back to Underground');
+    $('courses').hidden = !['grid','paused','finished','error'].includes(mode);
+    $('courses').disabled = settling;
+    $('restart').hidden = mode !== 'paused';
+    $('watch-replay').hidden = true;
+    $('error-garage').hidden = true;
+    copy.grid = (underground.car.ownedVehicleId ? '' : 'Loaner · ') + car + ' · ' + target + copy.grid;
+    copy.paused += ' Restarting or leaving this run pays nothing.';
+    copy.finished += ' · ' + settlement;
+  }
   if(mode==='grid' && race.course===orbital) {
     copy.grid+=' Grip is automatic on walls and ceilings.';
   }
@@ -233,7 +267,7 @@ function updatePanel(screenChanged = false) {
       time.textContent = formatTime(ticks);
       return item;
     }));
-    $('restart').focus({preventScroll:true});
+    $(underground ? 'courses' : 'restart').focus({preventScroll:true});
   }
   if (mode === 'paused' && !document.hidden && !modalOpen()) {
     $('continue').focus({preventScroll:true});
@@ -250,7 +284,7 @@ function graphicsError(message) {
 function initializeScene() {
   try {
     environment = courseEnvironment(race.course, environment);
-    scene = createScene(canvas, race.course, pixelRatio, environment);
+    scene = createScene(canvas, race.course, pixelRatio, environment, underground?.car);
     error = '';
     updatePanel();
   } catch (failure) {
@@ -332,6 +366,12 @@ $('save-drive').onclick = () => {
   }
 };
 $('courses').onclick = () => {
+  if (underground) {
+    if (settling || !['grid','paused','finished','error'].includes(phase())) return;
+    if (race.phase !== 'finished') underground.abandon();
+    window.location.replace('./underground.html');
+    return;
+  }
   if (!['paused','finished'].includes(phase())) return;
   resetClock();
   stopAudio();
@@ -423,7 +463,14 @@ canvas.addEventListener('blur', event => {
   if (input.source === 'keyboard') pause();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-window.addEventListener('pagehide', pause);
+window.addEventListener('pagehide', () => {
+  pause();
+  if (underground && race.phase !== 'finished') underground.abandon();
+});
+// Browser history can restore an old grid without revalidating its Garage.
+if (underground) window.addEventListener('pageshow', event => {
+  if (event.persisted) location.replace('./underground.html');
+});
 function handleAction(action) {
   if (document.hidden || !document.hasFocus()) return false;
   if ($('controller-dialog').open) return input.source === 'gamepad' && controller.navigate(action);
@@ -432,6 +479,18 @@ function handleAction(action) {
     return input.source === 'gamepad' && garage.navigate(action);
   }
   if (modalOpen()) return input.source === 'gamepad' && menuAction(action);
+  if (underground && grid && !error) {
+    const leave = $('courses');
+    if (action === 'pause' || action === 'back') {
+      (document.activeElement === leave ? canvas : leave).focus();
+      return true;
+    }
+    if (action === 'confirm' && document.activeElement === leave) {
+      leave.click();
+      return true;
+    }
+    if (action === 'arm') canvas.focus({preventScroll:true});
+  }
   if (championship.visible && (action === 'back' || action === 'pause')) {
     championship.back();
     return true;
@@ -446,19 +505,29 @@ function handleAction(action) {
     phase() === 'paused' ? resume() : pause();
     return true;
   }
-  if (action === 'arm' && grid && focused() && input.canStart()) {
+  if (action === 'arm' && grid && !error && focused() && input.canStart()) {
     grid = false;
     if (race.course===orbital) startRocketRace(race);
     else if (race.course===skyway) startNitroRace(race); else startRace(race);
-    const score = championship.active ? 'championship' : race.course===orbital ? 'rocket' : race.course===skyway ? 'nitro' : environment === 'night' ? 'night' : race.course.id;
+    const score = championship.active || underground?.event.kind === 'cup' ? 'championship' : race.course===orbital ? 'rocket' : race.course===skyway ? 'nitro' : environment === 'night' ? 'night' : race.course.id;
     audio.selectMusic(score);
-    recording = createRecording(race.course.id, race.seed, revision);
+    // Standard replay headers cannot express the owned build and career rules.
+    if (underground) underground.begin(race);
+    else recording = createRecording(race.course.id, race.seed, revision);
     resetClock();
     playAudio();
     updatePanel();
     return true;
   }
   return false;
+}
+async function finishUnderground() {
+  settling = true;
+  settlement = 'Saving result…';
+  try { settlement = await underground.settle(race); }
+  catch { settlement = 'Could not verify this result. Check the Underground board.'; }
+  settling = false;
+  updatePanel(true);
 }
 function fixedUpdate() {
   if (!driving()) return;
@@ -468,7 +537,8 @@ function fixedUpdate() {
   if (switchView) camera = camera === 'chase' ? 'high' : 'chase';
   const recovered = recover && race.phase === 'racing' && (race.course===orbital ? recoverRocketCar(race) : race.course===skyway ? recoverNitroCar(race) : recoverCar(race));
   recording?.record(command, recovered);
-  if (championship.active) championship.step(race,command);
+  if (underground) underground.step(race,command);
+  else if (championship.active) championship.step(race,command);
   else if (race.course===orbital) stepRocketRace(race,command);
   else if (race.course===skyway) stepNitroRace(race,command);
   else stepRace(race,command);
@@ -485,6 +555,12 @@ function fixedUpdate() {
   if (championship.active && race.phase === 'finished') {
     stopAudio();
     championship.finish(race,recording);
+    return;
+  }
+  // Only a live transition to the flag can settle. The results panel can be
+  // reconstructed after graphics restoration without attempting another write.
+  if (underground && race.phase === 'finished') {
+    finishUnderground();
     return;
   }
   const place=race.player.position;
@@ -572,6 +648,12 @@ function drawHud(p) {
   set('lights', light);
 }
 function showNearby(player) {
+  if (rival) {
+    const target = race.entrants[rival.id];
+    $('nearby').hidden = false;
+    set('nearby','Rival #' + rival.number + ' · P' + target.position + (target.finishTicks === null ? '' : ' · Finished'));
+    return;
+  }
   let nearest = null, distance = 60;
   for (const other of race.entrants) {
     if (other === player || other.finishTicks !== null) continue;
@@ -635,8 +717,13 @@ function frame(time) {
   }
   requestAnimationFrame(frame);
 }
+if (underground) {
+  $('panel-copy').setAttribute('aria-live','polite');
+  document.body.dataset.underground = underground.event.id;
+}
 initializeScene();
 $('boot-note').hidden = true;
-$('start').disabled = $('enter-woc').disabled = $('enter-garage').disabled = false;
-if (location.hash === '#garage') $('enter-garage').click();
+$('start').disabled = $('enter-woc').disabled = $('enter-garage').disabled = !!underground;
+if (underground && !error) canvas.focus({preventScroll:true});
+else if (!underground && location.hash === '#garage') $('enter-garage').click();
 requestAnimationFrame(frame);

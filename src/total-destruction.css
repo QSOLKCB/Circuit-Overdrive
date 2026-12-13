@@ -14,6 +14,8 @@ header > strong {color:var(--orange)}
 aside {background:linear-gradient(180deg,#212c33,var(--panel) 280px);scrollbar-color:#647179 var(--panel)}
 h1 {margin:0 0 10px;font-weight:900;letter-spacing:-.025em}
 #derby-intro {max-width:30ch;color:var(--mist)}
+#derby-entry {margin:0 0 9px;color:#84e2c9;font:700 .78rem/1.45 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+#derby-settlement {padding:10px 12px;border-left:3px solid #84e2c9;background:#111a20;color:var(--paper);font-weight:650}
 #derby-arena {display:block;width:100%;margin:4px 0 10px}
 #derby-status {min-height:1.4em;font-size:.86rem}
 #derby-winner {font-size:1.25rem;font-weight:750;color:var(--paper)}

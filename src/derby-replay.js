@@ -59,6 +59,7 @@ export function derbyAttempts(tape) {
 }
 
 export function createDerbyRecorder(round) {
+  if (round.entry) throw Error('Derby v6 cannot represent an Underground build');
   if (round.ticks!==0 || round.result) throw Error('Record a derby from its starting grid');
   const {arena,revision}=round.world;
   const enabled=typeof revision==='string' && SHA.test(revision);

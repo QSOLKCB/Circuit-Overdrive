@@ -2,6 +2,7 @@
 import { createVehicle, vehiclePreset } from '../vendor/vanillajs/modules/vehicle3d/index.js';
 import { rotate } from '../vendor/vanillajs/modules/math/index.js';
 import { aiCommand, createDriver } from './ai.js';
+import { streetCar } from './street-car.js';
 import { resolveCarContacts } from './contact.js';
 import { FIELD, PLAYER_ID } from './field.js';
 import { stationDelta, track } from './track.js';
@@ -33,14 +34,14 @@ const maxStationStep = 2.5; // 120 m/s × 1/60 s plus the inside-corner projecti
 const gridClearance = touring.chassis.length / 2 + railClearance;
 
 
-function spawnOnRoad(road) {
+function spawnOnRoad(road, machine) {
   const [nx, ny, nz] = road.normal;
   const pitch = Math.atan(-(nx * road.tx + nz * road.tz) / ny);
-  return car.spawn({ position: [road.x, road.y + rideHeight, road.z],
+  return (machine?.vehicle ?? car).spawn({ position: [road.x, road.y + (machine?.rideHeight ?? rideHeight), road.z],
     yaw: road.yaw, pitch, roll: road.bank });
 }
 
-function snapshot(state, road) {
+function snapshot(state, road, machine) {
   const forward = rotate(state.orientation, [0, 0, -1]);
   const right = rotate(state.orientation, [1, 0, 0]);
   const up = rotate(state.orientation, [0, 1, 0]);
@@ -48,19 +49,20 @@ function snapshot(state, road) {
     x: state.position[0], y: state.position[1], z: state.position[2],
     yaw: Math.atan2(-forward[0], -forward[2]), pitch: Math.asin(clamp(forward[1], -1, 1)),
     roll: Math.atan2(right[1], up[1]), speed: Math.hypot(state.velocity[0], state.velocity[2]),
-    compression: state.wheels.map(wheel => state.tick === 0 ? staticCompression : wheel.compression),
+    compression: state.wheels.map(wheel => state.tick === 0 ? (machine?.compression ?? staticCompression) : wheel.compression),
     steering: state.steering, brake: state.brake, wheelSpin: state.wheelSpin, rpm: state.rpm, gear: state.gear,
     s: road.s, lateral: road.lateral, groundY: road.y,
   };
 }
 
-function createEntrant(driver, raceSeed, course) {
+function createEntrant(driver, raceSeed, course, street) {
   const id = driver.id;
   const distance = -5 - 9 * Math.floor(id / 2) - 3 * (id % 2);
   const lateral = id % 2 === 0 ? -3.5 : 3.5;
   const road = course.sample(distance, lateral);
-  const vehicle = spawnOnRoad(road);
-  const current = snapshot(vehicle, road);
+  const machine = id === PLAYER_ID ? street : null;
+  const vehicle = spawnOnRoad(road, machine);
+  const current = snapshot(vehicle, road, machine);
   const seed = (raceSeed + Math.imul(id + 1, 0x9e3779b9)) >>> 0;
   const entrant = {
     ...driver, seed, ai: id === PLAYER_ID ? null : createDriver(driver.style, seed, lateral),
@@ -70,20 +72,29 @@ function createEntrant(driver, raceSeed, course) {
     wrongWay: false, contact: false, pairContact: false, position: id + 1,
   };
   Object.defineProperty(entrant, 'id', { writable: false, configurable: false });
+  if (machine) Object.defineProperty(entrant, 'machine', {value:machine});
+  // Street-class rivals lift earlier on the same lines. Keep this fixed for
+  // the whole field and for every upgrade level, including after recovery.
+  if (street && entrant.ai) {
+    entrant.ai.pace *= .80;
+    Object.defineProperty(entrant, 'streetPace', {value:entrant.ai.pace});
+  }
   return entrant;
 }
 
-export function createRace(seed = DEFAULT_SEED, course = track) {
+export function createRace(seed = DEFAULT_SEED, course = track, entry = null) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw RangeError('Invalid race seed');
-  const entrants = FIELD.map(driver => createEntrant(driver, seed, course));
+  const street = entry === null ? null : streetCar(entry, carRecipe);
+  const entrants = FIELD.map(driver => createEntrant(driver, seed, course, street));
   const race = { phase: 'menu', pausedFrom: null, countdownTicks: 180, elapsedTicks: 0, seed,
     entrants, player: entrants[PLAYER_ID], order: entrants.slice() };
+  if (street) Object.defineProperty(race, 'entry', {value:entry});
   // Immutable runtime geometry is intentionally outside the serializable race state.
   return Object.defineProperty(race, 'course', { value: course });
 }
 
 export function startRace(race) {
-  Object.assign(race, createRace(race.seed, race.course), { phase: 'countdown' });
+  Object.assign(race, createRace(race.seed, race.course, race.entry), { phase: 'countdown' });
 }
 
 export function pauseRace(race) {
@@ -114,12 +125,13 @@ function clearForRecovery(road, entrant, field) {
 
 function finishRecovery(entrant, vehicle, road) {
   entrant.vehicle = vehicle;
-  entrant.previous = entrant.current = snapshot(vehicle, road);
+  entrant.previous = entrant.current = snapshot(vehicle, road, entrant.machine);
   entrant.elapsedTicks += PENALTY_TICKS;
   entrant.recoveryCooldown = 120;
   entrant.recoveries++;
   entrant.wrongWay = entrant.contact = entrant.pairContact = false;
   if (entrant.ai) entrant.ai = createDriver(entrant.style, entrant.seed, road.lateral);
+  if (entrant.streetPace) entrant.ai.pace = entrant.streetPace;
 }
 
 function resetCar(entrant, field, course, repairInPlace = false) {
@@ -134,7 +146,7 @@ function resetCar(entrant, field, course, repairInPlace = false) {
       entrant.distance = entrant.safeDistance = distance;
       entrant.safeLateral = lateral;
       entrant.missedGate = false;
-      finishRecovery(entrant, spawnOnRoad(road), road);
+      finishRecovery(entrant, spawnOnRoad(road, entrant.machine), road);
       return true;
     }
     if (!course.closed && lastSafe - back <= course.startS + gridClearance) break;
@@ -143,7 +155,7 @@ function resetCar(entrant, field, course, repairInPlace = false) {
   // A pack can occupy every aligned slot at the rear rail. Rebuild a damaged
   // state at its last accepted pose, which already owned this footprint.
   const p = entrant.current;
-  const vehicle = car.spawn({ position: [p.x, p.y, p.z], yaw: p.yaw, pitch: p.pitch, roll: p.roll });
+  const vehicle = (entrant.machine?.vehicle ?? car).spawn({ position: [p.x, p.y, p.z], yaw: p.yaw, pitch: p.pitch, roll: p.roll });
   finishRecovery(entrant, vehicle, course.project(p.x, p.z));
   return true;
 }
@@ -163,7 +175,7 @@ function checkIntent(intent) {
   }
 }
 
-function controls(state, intent) {
+function controls(state, intent, recipe = touring) {
   const forward = rotate(state.orientation, [0, 0, -1]);
   const speed = state.velocity.reduce((sum, v, i) => sum + v * forward[i], 0);
   const requestedThrottle = intent.throttle ?? 0;
@@ -193,8 +205,8 @@ function controls(state, intent) {
   // At high speed a held pedal gets extra turn-in. Lifting eases the line
   // even if the driver keeps the steering key down through a long sweep.
   const corneringAcceleration = 13.5 + (2 + 2.5 * requestedThrottle) * highSpeedBlend;
-  const gripAngle = Math.atan2(touring.wheel.wheelbase * corneringAcceleration, speedSquared);
-  const engineLock = touring.steering.maxAngle / (1 + Math.abs(speed) * touring.steering.speedReduction);
+  const gripAngle = Math.atan2(recipe.wheel.wheelbase * corneringAcceleration, speedSquared);
+  const engineLock = recipe.steering.maxAngle / (1 + Math.abs(speed) * recipe.steering.speedReduction);
   const steer = requestedSteer * Math.min(1, gripAngle / engineLock);
   return { throttle, brake, steer, ...(gear === undefined ? {} : { gear }) };
 }
@@ -316,7 +328,7 @@ function score(entrant, ds, course) {
   if (!course.closed) {
     // Reject crossings of a horizontally overlapping but vertically distinct road.
     const height = a.y + (b.y - a.y) * t;
-    if (Math.abs(height - course.sample(gate.s, offset).y - rideHeight) > 2) return;
+    if (Math.abs(height - course.sample(gate.s, offset).y - (entrant.machine?.rideHeight ?? rideHeight)) > 2) return;
     if (entrant.nextGate === course.gates.length - 1) entrant.finishTicks = entrant.elapsedTicks;
     else if (entrant.nextGate > 0) entrant.splitTicks.push(entrant.elapsedTicks);
     entrant.nextGate++;
@@ -347,7 +359,8 @@ function drive(entrant, intent, field, course, world) {
   if (entrant.ai && intent.recover && !entrant.recoveryCooldown && resetCar(entrant, field, course)) return;
   try {
     const state = loadSuspension(entrant.vehicle);
-    entrant.vehicle = car.step(state, controls(state, intent), world, STEP);
+    const solver = entrant.machine?.vehicle ?? car;
+    entrant.vehicle = solver.step(state, controls(state, intent, solver.recipe), world, STEP);
   } catch (error) {
     if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
     resetCar(entrant, field, course, true);
@@ -369,7 +382,7 @@ function accept(entrant, field, course) {
   if (state.tick === 0) {
     // A recovery spawned this tick. Show its resolved pose without scoring
     // any displacement from the reset or a simultaneous pair correction.
-    entrant.previous = entrant.current = snapshot(state, road);
+    entrant.previous = entrant.current = snapshot(state, road, entrant.machine);
     return;
   }
   const ds = stationDelta(course, entrant.previous.s, road.s);
@@ -379,7 +392,7 @@ function accept(entrant, field, course) {
     resetCar(entrant, field, course, true);
     return;
   }
-  entrant.current = snapshot(state, road);
+  entrant.current = snapshot(state, road, entrant.machine);
   entrant.distance = course.closed ? entrant.distance + ds : road.s;
   score(entrant, ds, course);
   // Reversing back up to a missed sprint gate cannot promote a driver.

@@ -5,7 +5,7 @@
 <title>Total Destruction — Circuit Overdrive</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./src/total-destruction.css">
 </head><body data-phase="menu" data-tick="0">
 <header>
-  <a href="./index.html">← Circuit Overdrive</a>
+  <a id="derby-home" href="./index.html">← Circuit Overdrive</a>
   <strong>Total Destruction</strong>
   <button id="derby-controller" type="button">Controller</button>
 </header>
@@ -19,6 +19,7 @@
   </section>
   <aside>
     <section aria-labelledby="derby-title">
+      <p id="derby-entry" hidden></p>
       <h1 id="derby-title">Last car standing</h1>
       <p id="derby-intro">Six cars. Three minutes. Knock out the opposing field or finish ahead on the standings.</p>
       <label for="derby-arena">Arena</label>
@@ -34,6 +35,7 @@
     <section class="instrument" id="derby-result" hidden aria-labelledby="derby-result-title">
       <h2 id="derby-result-title">Official result</h2>
       <p id="derby-winner"></p>
+      <p id="derby-settlement" role="status" hidden></p>
       <div class="actions" id="derby-result-actions" hidden>
         <button id="save-derby-replay" type="button">Save replay</button>
         <button id="save-derby-evidence" type="button">Save evidence</button>

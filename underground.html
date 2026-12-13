@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b24">
+  <meta name="game-revision" content="">
+  <title>The Underground · Circuit Overdrive</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/underground.css">
+</head>
+<body>
+  <header><a class="brand" href="./index.html"><i aria-hidden="true"></i>Circuit <b>Overdrive</b></a>
+    <nav><a href="./index.html">Practice</a><a href="./index.html#garage">Garage &amp; parts ↗</a></nav>
+  </header>
+  <main>
+    <section class="banner" aria-labelledby="title">
+      <div><small>Street Rod <span>/</span> Career</small><h1 id="title">The Underground</h1></div>
+      <div class="stats">
+        <div><small>Credits</small><strong id="balance">—</strong></div>
+        <div><small>Reputation</small><strong id="rep">—</strong></div>
+        <div><small>Finishes</small><strong id="finishes">—</strong></div>
+      </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <div class="layout">
+      <section class="machine" aria-label="Your entry">
+        <div id="bay"><canvas id="preview" aria-label="Garage car preview"></canvas>
+          <span id="identity">Free loaner</span>
+          <button type="button" id="view" aria-label="Change car view">View ↻</button>
+        </div>
+        <div class="car-name"><div><small id="trim">Stock build</small><h2 id="model">Cinder Two</h2></div>
+          <a class="button" href="./index.html#garage">The Garage ↗</a>
+        </div>
+        <p id="car-note">An empty garage gets a free Cinder Two. Win credits towards your first car or buy one in The Garage.</p>
+        <div id="receipt" hidden></div>
+      </section>
+      <section class="board" aria-label="Career events">
+        <div id="first">
+          <small>After Hours Motor Works</small>
+          <h2 id="welcome">Get on the grid</h2>
+          <p id="welcome-copy">Open your Garage to enter the career.</p>
+          <button id="create" class="gold" type="button" hidden>Create Garage →</button>
+          <a href="./index.html#garage" class="button">Open Garage ↗</a>
+        </div>
+        <div id="pick" hidden>
+          <div class="filter" role="group" aria-label="Event category">
+            <button id="meets" aria-pressed="true">Race &amp; derby</button>
+            <button id="rivals" aria-pressed="false">Rivals</button>
+            <button id="cup" aria-pressed="false">Championship</button>
+          </div>
+          <p id="brief"></p>
+          <div id="events"></div>
+          <div id="standings" hidden></div>
+        </div>
+      </section>
+    </div>
+    <aside><b>Race rules</b> Drive for at least one second and stay for the official result.
+      Practice, abandoned runs and technical stops pay nothing. Changing your Garage during an event voids its payout.</aside>
+    <footer>Local save · Fictional credits only · No real money</footer>
+  </main>
+  <dialog id="confirm">
+    <h2>Start a new Garage?</h2>
+    <p>Save four empty bays and 2,400 credits in this browser. Take the loaner straight to a race or visit The Garage to buy a car.</p>
+    <form method="dialog"><button value="cancel" autofocus>Cancel</button><button class="gold" value="create" id="confirm-create">Start career</button></form>
+  </dialog>
+  <script type="module" src="./src/underground.js"></script>
+</body>
+</html>
