@@ -26,7 +26,16 @@ try {
     window.requestAnimationFrame=callback=>{next=callback;return 1;};
     window.present=(ticks=0)=>{const frame=next;next=null;frame(now+=ticks*1000/60);};
   });
-  await page.goto(board);
+  await page.goto(base.href);
+  await el('enter-proving-ground').focus();
+  const menuURL=new URL('src/controller-menu.js',base).href;
+  assert.equal(await page.evaluate(async url=>{
+    const {menuAction}=await import(url);
+    menuAction('down');
+    return document.activeElement.id;
+  },menuURL),'enter-underground');
+  await page.evaluate(async url=>{const {menuAction}=await import(url);menuAction('confirm');},menuURL);
+  await page.waitForURL(board);
   const revision=await page.locator('meta[name="game-revision"]').getAttribute('content');
   if(process.env.SOURCE_SHA)assert.equal(revision,process.env.SOURCE_SHA);
   await el('create').click();

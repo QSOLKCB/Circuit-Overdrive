@@ -484,7 +484,7 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
       if (!opened) return false;
       if (action === 'back') return back();
       const scope = dialog.open ? dialog : host;
-      const controls = [...scope.querySelectorAll('button:enabled,input:enabled,select:enabled')]
+      const controls = [...scope.querySelectorAll('button:enabled,input:enabled,select:enabled,a#garage-underground')]
         .filter(node => node.getClientRects().length && !node.hidden);
       const active = document.activeElement;
       if (active?.tagName === 'SELECT' && controls.includes(active) && ['left','right'].includes(action)) {

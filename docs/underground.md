@@ -8,7 +8,7 @@ Open **The Underground** from course select or The Garage. Choose a race, challe
 
 ## Your first night
 
-1. Use the same address, port and browser profile as your Garage. From the extracted game folder run `python3 -m http.server 8000 --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Hard-refresh with **Ctrl+Shift+R** if you replaced an older build. Use localhost or HTTPS with browser storage and Web Locks enabled.
+1. Use the same address, port and browser profile as your Garage. From the extracted game folder run `python3 -m http.server 8000 --bind 127.0.0.1` and open [the local game](http://127.0.0.1:8000/). Hard-refresh with **Ctrl+Shift+R** if you replaced an older build. Use localhost or HTTPS with browser storage and Web Locks enabled. Navigate the event board with Tab and Enter, a mouse or touch. Each driving page starts on keyboard. Select a gamepad in **Controller** on that page.
 2. If the slot is empty, confirm **Create Garage** for 2,400 credits and four empty bays. Existing Machine Shop garages carry over. A v1.3.0 save first needs the [reviewed conversion in The Garage](garage-player-guide.md#keep-an-existing-garage).
 3. Enter with your active car. Empty bays across the whole Garage give you a free stock Cinder Two loaner, even at zero credits. You can always race your way back. The loaner takes no bay and cannot be modified or sold.
 4. Try **Rivals → Luca Reed**. Start on the grid with **W** or **↑**. Finish ahead of the green No. 32 for an extra 180 credits and 10 REP. Fifth place ahead of Luca earns 340 credits and 15 REP, enough to unlock Rory Flint.

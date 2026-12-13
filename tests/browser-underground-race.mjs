@@ -43,7 +43,14 @@ try {
       draw(now+=ticks*1000/60);
     };
   });
-  await page.goto(new URL('underground.html',base).href);
+  await button('garage-underground').click();
+  await page.waitForURL(new URL('underground.html',base).href);
+  await button('rivals').click();
+  assert(await button('event-luca').getAttribute('href'));
+  assert.equal(await button('event-rory').getAttribute('href'),null);
+  await button('cup').click();
+  assert(await button('event-cup-1').isVisible());
+  await button('meets').click();
   await button('event-speedway').click();
   await page.waitForSelector('body[data-underground="speedway"][data-phase="grid"]');
   const ticket = page.url();
