@@ -69,7 +69,13 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
   heading.append(element('p','Street Rod · The Garage','eyebrow'),
     element('h2','After Hours Motor Works'), element('p','Buy it. Own it. Park it.','garage-tagline'));
   const closeButton = button('close','Back to menu', () => { if (!vault.view.busy) onClose(); });
-  header.append(heading, closeButton);
+  const careerLink = element('a','The Underground ↗','theatre-entry');
+  careerLink.id = 'garage-underground';
+  careerLink.href = './underground.html';
+  careerLink.addEventListener('click', event => {
+    if (vault.view.busy || reading || prepared) event.preventDefault();
+  });
+  header.append(heading, closeButton, careerLink);
   const balance = element('strong'); balance.id = 'garage-balance';
   const saveStatus = element('strong'); saveStatus.id = 'garage-status';
   const statusCopy = element('p'); statusCopy.id = 'garage-status-copy';
@@ -132,7 +138,7 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
   });
   const detailActions = element('div',undefined,'garage-actions'); detailActions.append(buy,select,sell,testDrive);
   detail.append(modelName,modelDescription,modelFinish,ownership,showPreview,price,availability,detailActions,
-    element('p','Paint is cosmetic. Garage selection does not change any established racing vehicle or performance.','garage-physics-note'));
+    element('p','Your active car and its fitted parts enter The Underground. Paint is cosmetic.','garage-physics-note'));
   const bays = element('section',undefined,'garage-bays'); bays.append(element('h3','Your four bays'));
   const bayList = element('div',undefined,'garage-bay-list'), bayButtons = [];
   for (let index = 0; index < 4; index++) {
@@ -179,7 +185,7 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
   const vaultActions = element('div',undefined,'garage-actions');
   vaultActions.append(reload,exportButton,exportLegacy,reset);
   tools.append(vaultActions,importLabel,importInput,cancelRead,
-    element('p','Local fictional credits. No race rewards or purchases with real money. Export a backup before replacing a garage.','garage-save-note'));
+    element('p','Earn local credits in The Underground. No real money. Export a backup before replacing a garage.','garage-save-note'));
 
   const dialog = element('dialog'); dialog.id = 'garage-confirmation';
   dialog.setAttribute('aria-labelledby','garage-confirm-title');
@@ -362,7 +368,7 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
       confirmButton.textContent = 'Confirm sale';
     } else if (type === 'select') {
       confirmTitle.textContent = 'Make '+garageModel(receipt.modelId).displayName+' active?';
-      confirmCopy.textContent = 'Select '+receipt.ownedVehicleId+' as your active garage vehicle. This changes your collection selection only; racing vehicles and performance stay unchanged.';
+      confirmCopy.textContent = 'Select '+receipt.ownedVehicleId+' as your active garage vehicle. This car and its fitted parts will enter your next Underground event.';
       confirmButton.textContent = 'Confirm selection';
     } else if (type === 'install') {
       confirmTitle.textContent = 'Fit '+vehiclePart(receipt.slot,receipt.partId).name+'?';
@@ -376,12 +382,12 @@ export function createGarageUI(host, {onClose = () => {}, onPreview = () => {},
     } else {
       const importing = type === 'import';
       confirmTitle.textContent = importing ? 'Replace garage with this save?' : vault.view.state ? 'Start a new garage?' : 'Create your garage?';
-      confirmCopy.textContent = importing ? 'The validated file will replace the entire saved garage. Credits and vehicles are never merged. Legacy files receive independent stock builds while preserving their ownership and money. Export your current garage first if you want to keep it.' :
-        'Create four empty bays with '+credits(INITIAL_CREDITS)+'. This replaces the current garage, if one exists. Existing vehicles and credits will not be carried over.';
+      confirmCopy.textContent = importing ? 'The file replaces your Garage, Underground reputation and championship progress. Credits and vehicles are never merged. Legacy files receive independent stock builds while preserving their ownership and money. Export your current garage first if you want to keep it.' :
+        'Create four empty bays with '+credits(INITIAL_CREDITS)+'. This replaces the current garage, if one exists. This clears owned vehicles, credits and Underground progress.';
       confirmButton.textContent = importing ? 'Confirm replacement' : 'Confirm new garage';
     }
     const vehicles = state.bays.filter(Boolean);
-    confirmInventory.textContent = 'After confirmation: '+credits(state.credits)+' · '+vehicles.length+' / 4 bays occupied'+
+    confirmInventory.textContent = 'After confirmation: '+credits(state.credits)+' · '+(state.career?.reputation ?? 0)+' REP · '+vehicles.length+' / 4 bays occupied'+
       (vehicles.length ? ' · '+vehicles.map(car => garageModel(car.modelId).displayName+' ('+car.ownedVehicleId+')').join(', ') : '')+'.';
     backup.hidden = !['reset','import','migrate'].includes(type) || !result.backup;
     message = 'Review this action before confirming.';

@@ -1,6 +1,6 @@
 # Street Rod — After Hours Motor Works
 
-Open **The Garage** from the game menu to inspect six original models and manage four owned-car bays. The garage is an offline collection with fictional integer credits. It does not change the car, physics, damage, replay or results of any established racing mode. **The Machine Shop** offers named sections, mechanical specifications, confirmed fitting and setup for a selected owned car. **Drive at the Proving Grounds** tests its accepted saved build in a separate physical facility. Repairs and race rewards remain later milestones.
+Open **The Garage** from the game menu to inspect six original models and manage four owned-car bays. The garage is an offline collection with fictional integer credits. It does not change the car, physics, damage, replay or results of any established racing mode. **The Machine Shop** offers named sections, mechanical specifications, confirmed fitting and setup for a selected owned car. **Drive at the Proving Grounds** tests its accepted saved build in a separate physical facility. Choose [The Underground](underground.md) to earn credits and REP with your active build in races, rival challenges, a championship or a derby. Damage lasts only for the current event.
 
 ## Keep an existing garage
 
@@ -32,11 +32,11 @@ Back in the shop, select **Verify measured tests** to reconstruct temporary resu
 
 Select an occupied bay and choose **Sell**. The confirmation identifies the exact owned car, proceeds and resulting balance. Sales return 60% of the catalogue purchase price, using integer arithmetic. A Cinder Two sells for 360 credits; repeated buying and selling does not create profit. Selling the active car selects the first remaining occupied bay. Selling the last car leaves a valid empty garage with no active vehicle.
 
-If you have no cars or cannot afford another purchase, you can still inspect the entire catalogue. **Reset garage** offers an explicit replacement with four empty bays and 2,400 credits. This discards the old collection and balance; it is a new garage, not an income source or a repair. Export your current garage before confirming if you want to keep it. Returning to the menu or revisiting the garage never tops up credits.
+If you have no cars, enter The Underground with the free Cinder Two loaner to earn your next purchase. You can still inspect the entire catalogue. **Reset garage** offers an explicit replacement with four empty bays and 2,400 credits. This discards the old collection, balance, reputation and championship progress. Export your current garage before confirming if you want to keep it. Returning to the menu or revisiting the garage never tops up credits.
 
 ## Save vault
 
-**Export garage JSON** downloads the complete validated snapshot. Keep a backup outside browser storage. The file contains inert ownership data, not executable code, vehicle recipes or authentication. The player controls the local file; strict validation protects program invariants, not against deliberate local edits.
+**Export garage JSON** downloads the complete validated snapshot including any Underground career. Imports replace career progress too. Keep a backup outside browser storage. The file contains inert ownership data, not executable code, vehicle recipes or authentication. The player controls the local file; strict validation protects program invariants, not against deliberate local edits.
 
 Choose a file through **Import garage JSON**. Files are limited to 64 KiB and the complete schema and inventory are checked before any replacement is offered. A valid file opens a confirmation showing the balance and owned identities that would replace the current garage. **Export current garage first** is available on replacement confirmations. Import replaces the whole state; it never adds imported credits or vehicles to the current save. Cancel leaves the existing save intact. **Cancel file read**, Back, reload and navigation also invalidate an unfinished file read.
 

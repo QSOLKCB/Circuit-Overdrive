@@ -3,6 +3,7 @@ import {CATALOG_REVISION, INITIAL_CREDITS, MAX_CREDITS, garageModel} from './gar
 import {garageArray, garageInteger, garageRecord} from './garage-data.js';
 import {compileVehicleBuild, stockVehicleBuild} from './vehicle-builds.js';
 import {validateLegacyGarage} from './garage-legacy.js';
+import {validateCareer} from './underground-rules.js';
 
 export const GARAGE_VERSION = 2;
 export const GARAGE_EDITION = 'machine-shop-v1';
@@ -34,7 +35,10 @@ export function vehicleId(serial) {
 // Admission checks one snapshot. Monotonic transitions/retry protection belong
 // to CO-013B and storage conflict coordination belongs to CO-013C.
 export function validateGarage(value) {
-  const data = garageRecord(value, keys, 'Garage');
+  // Existing v2 saves retain their exact shape until the first paid event.
+  // Admission of the optional field still checks its own data descriptor.
+  const hasCareer = value != null && Object.hasOwn(value, 'career');
+  const data = garageRecord(value, hasCareer ? [...keys, 'career'] : keys, 'Garage');
   if (data.version !== GARAGE_VERSION || data.edition !== GARAGE_EDITION ||
       data.catalogRevision !== CATALOG_REVISION) throw TypeError('Unsupported garage schema or catalogue');
   const credits = garageInteger(data.credits, 0, MAX_CREDITS, 'Credits');
@@ -63,7 +67,8 @@ export function validateGarage(value) {
     throw RangeError('Active vehicle must belong to this garage, or be null when empty');
   }
   return Object.freeze({version:GARAGE_VERSION, edition:GARAGE_EDITION, catalogRevision:CATALOG_REVISION,
-    credits, nextVehicleId, activeVehicleId:data.activeVehicleId, bays:Object.freeze(bays), revision});
+    credits, nextVehicleId, activeVehicleId:data.activeVehicleId, bays:Object.freeze(bays), revision,
+    ...(hasCareer ? {career:validateCareer(data.career)} : {})});
 }
 
 export function createGarage() {

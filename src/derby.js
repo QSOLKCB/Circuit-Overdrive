@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {createDerbyArenaWorld,stepDerbyArena} from './derby-arenas.js';
 import {createDerbyDrivers,derbyAICommand} from './derby-ai.js';
-import {neutralLab,validateLabCommand} from './crash-damage.js';
+import {neutralLab,streetCalibration,validateLabCommand} from './crash-damage.js';
 import {FIELD,PLAYER_ID} from './field.js';
 
 export const DERBY_RULES=1;
@@ -27,7 +27,7 @@ function classify(round) {
   return Object.freeze(rows.map((row,index)=>Object.freeze({...row,rank:index+1})));
 }
 
-export function createDerbyRound({arena,seed,revision=null}) {
+export function createDerbyRound({arena,seed,revision=null,entry=null}) {
   if (!Number.isInteger(seed) || seed<0 || seed>0xffffffff)
     throw RangeError('Derby seed must be a uint32');
   const world=createDerbyArenaWorld(arena,revision);
@@ -36,6 +36,10 @@ export function createDerbyRound({arena,seed,revision=null}) {
     eliminations:[],standings:null,result:null};
   for (const key of ['world','seed'])
     Object.defineProperty(round,key,{writable:false,configurable:false});
+  if(entry!==null)Object.defineProperties(round,{
+    entry:{value:entry,enumerable:true},
+    calibration:{value:streetCalibration(world,entry)}
+  });
   round.standings=classify(round);
   return round;
 }
@@ -104,7 +108,7 @@ export function stepDerbyRound(round,command) {
   // Every decision reads the same pre-step poses and operational states.
   const commands=world.cars.map(car=>car.id===PLAYER_ID ? (active[car.id] ? player : neutralLab)
     : derbyAICommand(drivers[car.id],car,world.cars,active,world.arena));
-  const step=stepDerbyArena(world,commands,matchCalibration);
+  const step=stepDerbyArena(world,commands,round.entry?round.calibration:matchCalibration);
   if (step.technicalStop) {
     // Partial interval impulses remain available for diagnosis. The failed
     // attempt awards no scores and leaves the last certified standings intact.

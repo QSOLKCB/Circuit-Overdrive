@@ -42,7 +42,7 @@ START_HERE = b"""Circuit Overdrive - offline arcade racing
    show SAVED after local commitment. Keep the same browser, address and port
    to return to your save. Export garage JSON backups; importing replaces the
    whole garage after confirmation. Web Locks and browser storage are required
-   for purchases. Ownership does not change race vehicles or performance.
+   for purchases and career results.
 7. The Proving Grounds drives a selected owned car's accepted build. Open it
    from an owned garage bay, or use the menu for free stock simulations. Load
    a test and explicitly arm controls. Compare stock/current/proposed builds
@@ -51,7 +51,12 @@ START_HERE = b"""Circuit Overdrive - offline arcade racing
    The Machine Shop verifies retained measured comparisons. Save a v7 build-bound
    recording to watch the original configuration in proving-replay.html, even
    after changing your garage. Recordings require their matching source runtime.
-8. Press Ctrl+C in the terminal when you are done.
+8. Choose The Underground for paid career events. Start with a free loaner or
+   use your active Garage build. Finish a race, rival challenge, championship
+   round or derby to earn fictional credits and REP. Leave the Garage unchanged
+   until the result is saved. Regular practice and abandoned events pay nothing.
+   If you replaced an older build at this address, hard-refresh with Ctrl+Shift+R.
+9. Press Ctrl+C in the terminal when you are done.
 
 The server reads this folder on your computer. Both courses, the six-car field,
 controls and audio work without internet access. Controller exposure depends on

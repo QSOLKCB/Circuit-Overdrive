@@ -11,10 +11,13 @@ import {DerbyVoice} from './derby-audio.js';
 import {attachDriverInput} from './driver-input.js';
 import {FIELD,PLAYER_ID} from './field.js';
 import {IMPACT_PANEL_ZONES} from './impact-panels.js';
+import {garageModel} from './garage-catalog.js';
+import {openUnderground} from './underground-entry.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('derby-world'),arenaChoice=$('derby-arena'),camera=$('derby-camera'),follow=$('derby-follow');
 const revision=document.querySelector('meta[name="game-revision"]').content||null;
+const career=openUnderground('derby');
 const clock=new FixedClock({step:1/60,maxFrame:.1,maxSteps:6});
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
 const audio=new TouringAudio({voice:new DerbyVoice()});
@@ -45,6 +48,16 @@ const controller=controllerMenu(input,()=>{
 });
 
 for(const arena of Object.values(DERBY_ARENAS))arenaChoice.add(new Option(arena.name,arena.id));
+if(career){
+  const {car,event}=career;
+  document.body.dataset.underground=event.id;
+  arenaChoice.value=event.arena;
+  $('derby-home').href='./underground.html';
+  set('derby-home','← Underground');
+  set('derby-entry','Underground · '+garageModel(car.modelId).displayName+' · '+(car.ownedVehicleId??'Loaner'));
+  $('derby-entry').hidden=false;
+  set('derby-intro','Your build and paint run on a standard derby shell. Drive for at least one second and stay for the official result to earn credits and reputation. Leaving early pays nothing.');
+}
 for(const {id} of FIELD)follow.add(new Option(label(id),id));
 const standingNodes=FIELD.map(({id,color})=>{
   const row=document.createElement('li'),name=document.createElement('span'),detail=document.createElement('span');
@@ -84,20 +97,22 @@ for(const [name,initial] of Object.entries(DEFAULT_VOLUMES)){
 function syncControls(){
   const selection=phase==='menu',grid=phase==='grid',paused=phase==='paused',finished=phase==='finished';
   $('derby-intro').hidden=!selection;
-  arenaChoice.disabled=!selection;
+  arenaChoice.disabled=!!career||!selection;
   $('derby-arm').hidden=!(selection||grid);
   $('derby-arm').disabled=lost||!scene;
   set('derby-arm',selection?'Arm grid':'Start round');
   $('derby-pause').hidden=!(paused||active());
   $('derby-pause').disabled=lost||!scene;
   set('derby-pause',paused?'Resume':'Pause');
-  $('derby-restart').hidden=!(paused||finished);
+  $('derby-restart').hidden=!(paused||(finished&&!career));
   $('derby-select').hidden=!(grid||paused||finished);
+  if(career)set('derby-select',finished?'Back to Underground':'Abandon event');
   $('derby-instruments').hidden=selection;
   $('derby-speed-panel').hidden=selection;
   $('derby-result').hidden=!finished;
   $('derby-result-actions').hidden=!finished||!recorder.available;
-  $('derby-stamp-help').hidden=!finished||recorder.available;
+  $('derby-stamp-help').hidden=!!career||!finished||recorder.available;
+  $('derby-settlement').hidden=!career||!finished;
   $('derby-follow-control').hidden=camera.value!=='spectator';
   $('derby-touch').hidden=input.source!=='touch'||!active();
   $('derby-countdown').hidden=phase!=='countdown';
@@ -160,7 +175,7 @@ function rebuildScene(){
   scene=null;
   try{
     scene=createDerbyArenaScene(canvas,round.world.arena,quality==='mobile'||quality==='auto'&&coarse.matches?.78:1,
-      {damagePanels:true});
+      {damagePanels:true,entry:round.entry});
   }catch(error){
     set('derby-status','Graphics unavailable · '+error.message);
   }
@@ -168,12 +183,18 @@ function rebuildScene(){
   syncControls();
 }
 function reset(next='menu'){
+  if(career&&round){
+    if(round.result)return;
+    career.abandon();
+  }
   const rebuild=round?.world.arena.id!==arenaChoice.value||!scene;
   input.clear();
   audio.stop();
   audio.selectMusic('derby');
-  round=createDerbyRound({arena:arenaChoice.value,seed,revision});
-  recorder=createDerbyRecorder(round);
+  round=createDerbyRound({arena:career?.event.arena??arenaChoice.value,seed:career?.event.seed??seed,revision,entry:career?.car});
+  // v6 input tapes describe a stock derby. The career driver owns every
+  // accepted tick for its build, including the spectator leg after a knockout.
+  recorder=career?{available:false,step:command=>career.step(round,command)}:createDerbyRecorder(round);
   lastImpact=null;
   previous=null;
   lastTime=null;
@@ -187,7 +208,8 @@ function reset(next='menu'){
   camera.value=next==='menu'?'raised':'chase';
   set('derby-venue',round.world.arena.name);
   delete document.body.dataset.result;
-  presentPhase(next,lost?'Graphics suspended':next==='menu'?'Choose an arena and arm the grid.':'Six cars ready. Start the round.');
+  presentPhase(next,lost?'Graphics suspended':next==='menu'?
+    (career?'Arm the grid when ready.':'Choose an arena and arm the grid.'):'Six cars ready. Start the round.');
   if(rebuild&&!lost)rebuildScene();
   dashboard();
 }
@@ -219,6 +241,7 @@ function arm(){
     return;
   }
   if(phase!=='grid'&&phase!=='paused')return;
+  if(career&&phase==='grid')career.begin(round);
   const next=phase==='paused'?resumePhase:'countdown';
   input.clear();
   lastTime=null;
@@ -266,6 +289,19 @@ const resultLabels={
   'last-car-standing':'Last car standing','simultaneous-elimination':'No survivor',
   'time-limit':'Time limit','technical-stop':'Technical stop'
 };
+async function settleCareer(){
+  const back=$('derby-select'),home=$('derby-home');
+  back.disabled=true;
+  home.removeAttribute('href');
+  set('derby-settlement','Saving the official result…');
+  try{set('derby-settlement',await career.settle(round));}
+  catch{set('derby-settlement','Could not verify this result. Check the latest save in the Underground.');}
+  finally{
+    home.href='./underground.html';
+    back.disabled=false;
+    if(document.activeElement===canvas)back.focus({preventScroll:true});
+  }
+}
 function settle(){
   const {winnerId,reason,technicalStop}=round.result;
   clock.setPaused(true);
@@ -275,6 +311,7 @@ function settle(){
   const winner=winnerId===null?null:label(winnerId);
   presentPhase('finished',resultLabels[reason]+(technicalStop?' · '+(technicalStop.reason??technicalStop.limitReason):''));
   set('derby-winner',winner?winner+' wins':reason==='technical-stop'?'Round stopped without a winner.':'All remaining cars were eliminated.');
+  if(career)settleCareer();
   if(winner&&!motion.matches){
     camera.value='spectator';
     follow.value=String(winnerId);
@@ -368,7 +405,7 @@ $('save-derby-evidence').onclick=async()=>{
   }
 };
 
-arenaChoice.onchange=()=>{if(phase==='menu')reset();};
+arenaChoice.onchange=()=>{if(!career&&phase==='menu')reset();};
 $('derby-arm').onclick=arm;
 const pauseButton=$('derby-pause');
 pauseButton.onclick=()=>{
@@ -381,7 +418,10 @@ pauseButton.addEventListener('mousedown',event=>{
     event.preventDefault();
 });
 $('derby-restart').onclick=()=>reset('grid');
-$('derby-select').onclick=()=>{reset();arenaChoice.focus();};
+$('derby-select').onclick=()=>{
+  if(career)location.replace('./underground.html');
+  else{reset();arenaChoice.focus();}
+};
 camera.onchange=()=>{
   syncControls();
   dirty=true;
@@ -413,7 +453,11 @@ window.addEventListener('blur',()=>suspend('Window inactive'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend('Tab hidden');});
 window.addEventListener('pagehide',event=>{
   suspend('Page inactive');
+  if(career&&!round.result)career.abandon();
   if(!event.persisted){scene?.dispose();scene=null;}
+});
+if(career)window.addEventListener('pageshow',event=>{
+  if(event.persisted)location.replace('./underground.html');
 });
 canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault();
